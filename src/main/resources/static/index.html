@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <title>AIMA - Εθελοντές Αιμοδότες</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 20px; }
+        h1 { color: #b71c1c; }
+        .form-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input, select, button { padding: 10px; font-size: 15px; }
+        button { background: #b71c1c; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        button:hover { background: #8e0000; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f4f4f4; }
+    </style>
+</head>
+<body>
+
+<h1>AIMA - Καταχώρηση & Λίστα Αιμοδοτών</h1>
+
+<!-- Φόρμα Προσθήκης -->
+<div class="form-group">
+    <input type="text" id="donorName" placeholder="Ονοματεπώνυμο δότη" required>
+    <select id="bloodType">
+        <option value="O+">O+</option>
+        <option value="O-">O-</option>
+        <option value="A+">A+</option>
+        <option value="A-">A-</option>
+        <option value="B+">B+</option>
+        <option value="B-">B-</option>
+        <option value="AB+">AB+</option>
+        <option value="AB-">AB-</option>
+    </select>
+    <button onclick="addDonor()">Αποθήκευση</button>
+</div>
+
+<!-- Πίνακας Δοτών από MySQL -->
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Όνομα</th>
+        <th>Ομάδα Αίματος</th>
+    </tr>
+    </thead>
+    <tbody id="donorsTable"></tbody>
+</table>
+
+<script>
+    // 1. Φέρνει όλους τους δότες από το Spring Boot (/donors)
+    async function loadDonors() {
+        const response = await fetch('/donors');
+        const donors = await response.json();
+
+        const tbody = document.getElementById('donorsTable');
+        tbody.innerHTML = ''; // Καθαρίζει τον πίνακα
+
+        donors.forEach(d => {
+            tbody.innerHTML += `
+                    <tr>
+                        <td>${d.id}</td>
+                        <td>${d.name}</td>
+                        <td><strong>${d.bloodType}</strong></td>
+                    </tr>
+                `;
+        });
+    }
+
+    // 2. Στέλνει νέο δότη στο Spring Boot (/donors/add) και ανανεώνει τον πίνακα
+    async function addDonor() {
+        const name = document.getElementById('donorName').value.trim();
+        const bloodType = document.getElementById('bloodType').value;
+
+        if (!name) {
+            alert('Γράψε ένα όνομα!');
+            return;
+        }
+
+        await fetch(`/donors/add?name=${encodeURIComponent(name)}&bloodType=${encodeURIComponent(bloodType)}`);
+        document.getElementById('donorName').value = '';
+        loadDonors(); // Ξαναφορτώνει τη λίστα από τη βάση
+    }
+
+    // Φόρτωσε τους δότες μόλις ανοίξει η σελίδα
+    loadDonors();
+</script>
+
+</body>
+</html>
