@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <title>AIMA - Κέντρα Αιμοδοσίας & Νοσοκομεία</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; }
+        h1 { color: #b71c1c; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 20px; }
+        input, select, button { padding: 10px; font-size: 14px; }
+        button { background: #b71c1c; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        button:hover { background: #8e0000; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        .badge-active { color: green; font-weight: bold; }
+        .badge-inactive { color: gray; }
+    </style>
+</head>
+<body>
+
+<h1>AIMA - Νοσοκομεία & Κέντρα Αιμοδοσίας</h1>
+
+<!-- Φόρμα Καταχώρησης Κέντρου -->
+<div class="form-grid">
+    <input type="text" id="facilityName" placeholder="Όνομα μονάδας (π.χ. Γ.Ν. Αθηνών)" required>
+    <select id="facilityType">
+        <option value="HOSPITAL">Νοσοκομείο (HOSPITAL)</option>
+        <option value="HEALTH_CENTER">Κέντρο Υγείας (HEALTH_CENTER)</option>
+        <option value="MOBILE_UNIT">Κινητή Μονάδα (MOBILE_UNIT)</option>
+    </select>
+    <input type="text" id="facilityLocation" placeholder="Περιοχή / Διεύθυνση" required>
+    <button onclick="addFacility()">Προσθήκη</button>
+</div>
+
+<!-- Πίνακας Κέντρων από MySQL -->
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Όνομα</th>
+        <th>Τύπος</th>
+        <th>Τοποθεσία</th>
+        <th>Κατάσταση</th>
+    </tr>
+    </thead>
+    <tbody id="facilitiesTable"></tbody>
+</table>
+
+<script>
+    // 1. Φέρνει όλα τα κέντρα από το Spring Boot (GET /api/facilities)
+    async function loadFacilities() {
+        const response = await fetch('/api/facilities');
+        const facilities = await response.json();
+
+        const tbody = document.getElementById('facilitiesTable');
+        tbody.innerHTML = '';
+
+        facilities.forEach(f => {
+            tbody.innerHTML += `
+                    <tr>
+                        <td>${f.id}</td>
+                        <td><strong>${f.name}</strong></td>
+                        <td>${f.type}</td>
+                        <td>${f.location}</td>
+                        <td class="${f.active ? 'badge-active' : 'badge-inactive'}">
+                            ${f.active ? 'Ενεργό' : 'Ανενεργό'}
+                        </td>
+                    </tr>
+                `;
+        });
+    }
+
+    // 2. Στέλνει νέο κέντρο σε JSON (POST /api/facilities)
+    async function addFacility() {
+        const name = document.getElementById('facilityName').value.trim();
+        const type = document.getElementById('facilityType').value;
+        const location = document.getElementById('facilityLocation').value.trim();
+
+        if (!name || !location) {
+            alert('Συμπλήρωσε όνομα και τοποθεσία!');
+            return;
+        }
+
+        const response = await fetch('/api/facilities', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                name: name,
+                type: type,
+                location: location,
+                active: true
+            })
+        });
+
+        if (response.ok) {
+            document.getElementById('facilityName').value = '';
+            document.getElementById('facilityLocation').value = '';
+            loadFacilities(); // Ανανεώνει τον πίνακα
+        } else {
+            alert('Σφάλμα κατά την αποθήκευση.');
+        }
+    }
+
+    // Φόρτωσε τα κέντρα μόλις ανοίξει η σελίδα
+    loadFacilities();
+</script>
+
+</body>
+</html>
